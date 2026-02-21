@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>Hard Fearless Draft - FINAL</title>
+
+<style>
+body{
+  margin:0;
+  background:linear-gradient(90deg,#001a33,#111,#002b55);
+  font-family:sans-serif;
+  color:white;
+  transition:0.3s;
+}
+body.banPhase{ background:linear-gradient(90deg,#250000,#111,#350000); }
+body.pickPhase{ background:linear-gradient(90deg,#001a33,#111,#002b55); }
+body.gamePhase{ background:linear-gradient(90deg,#665500,#111,#887700); }
+
+/* ===== 상단 프로 스코어바 ===== */
+
+.seriesBar{
+  position:sticky;
+  top:0;
+  z-index:1000;
+  background:linear-gradient(90deg,#0a0a0a,#111,#0a0a0a);
+  border-bottom:2px solid #222;
+  box-shadow:0 5px 20px rgba(0,0,0,0.7);
+}
+.scoreWrapper{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:15px 40px;
+}
+.teamScore{
+  display:flex;
+  align-items:center;
+  gap:15px;
+  font-size:28px;
+  font-weight:bold;
+}
+.blueSide{ color:#4da6ff; }
+.redSide{ color:#ff4d4d; }
+.teamName{
+  font-size:18px;
+  letter-spacing:2px;
+  opacity:0.8;
+}
+.centerScore{ text-align:center; }
+#setLabel{
+  font-size:16px;
+  margin-bottom:6px;
+  opacity:0.7;
+}
+.boInfo{
+  display:flex;
+  gap:5px;
+  justify-content:center;
+}
+.boBtn{
+  padding:6px 14px;
+  font-size:12px;
+  font-weight:bold;
+  border-radius:6px;
+  cursor:pointer;
+  border:2px solid #333;
+  background:#111;
+  color:#777;
+  opacity:0.6;
+  transition:0.2s;
+}
+.boBtn.active{
+  opacity:1;
+  color:white;
+  border-color:#4da6ff;
+  box-shadow:0 0 8px #4da6ff;
+}
+
+/* ===== 컨트롤 ===== */
+
+.controlBar{
+  display:flex;
+  justify-content:center;
+  gap:20px;
+  padding:12px;
+  background:#0f0f0f;
+  border-bottom:1px solid #222;
+}
+.winBtn{
+  padding:8px 18px;
+  font-size:14px;
+  font-weight:bold;
+  border-radius:8px;
+  border:none;
+  cursor:pointer;
+}
+.blueWinBtn{ background:#1f4fff; color:white; }
+.redWinBtn{ background:#ff3030; color:white; }
+.resetBtn{ background:#444; color:white; }
+
+/* ===== 밴 ===== */
+
+.banTopWrapper{
+  display:flex;
+  justify-content:space-between;
+  padding:10px 40px;
+}
+.banTop{ display:flex; gap:8px; }
+.banSlot{
+  width:85px;
+  height:115px;
+  border-radius:10px;
+  overflow:hidden;
+}
+.banSlot img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+
+/* ===== 레이아웃 ===== */
+
+.container{
+  display:grid;
+  grid-template-columns:300px 1fr 300px;
+  gap:10px;
+  padding:15px 25px;
+  align-items:start;
+}
+.team{
+  border-radius:20px;
+  padding:20px 10px;
+  background:rgba(0,0,0,0.55);
+}
+.blueTeam{
+  border:2px solid #2f7dff;
+  box-shadow:0 0 25px rgba(47,125,255,0.4);
+}
+.redTeam{
+  border:2px solid #ff3a3a;
+  box-shadow:0 0 25px rgba(255,58,58,0.4);
+}
+.pickSlots{
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  align-items:center;
+}
+.pickSlot{
+  width:115px;
+  height:150px;
+  border-radius:12px;
+  overflow:hidden;
+}
+.pickSlot img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+
+/* ===== 중앙 ===== */
+
+.center{
+  background:rgba(255,255,255,0.05);
+  padding:15px;
+  border-radius:12px;
+}
+.grid{
+  display:grid;
+  grid-template-columns:repeat(12,95px);
+  gap:10px;
+  justify-content:center;
+}
+.card{
+  width:95px;
+  height:130px;
+  border-radius:8px;
+  overflow:hidden;
+  cursor:pointer;
+  transition:0.15s;
+}
+.card:hover{ transform:scale(1.05); }
+.card img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+.preview{ box-shadow:0 0 12px 3px rgba(255,255,255,0.9); }
+.locked img{ filter:grayscale(100%) brightness(40%); }
+.permaLocked img{
+  filter:grayscale(100%) brightness(20%);
+  opacity:0.5;
+  cursor:not-allowed;
+}
+
+/* ===== 승리 오버레이 ===== */
+
+.victoryOverlay{
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,0.85);
+  display:none;
+  justify-content:center;
+  align-items:center;
+  z-index:9999;
+}
+.victoryOverlay.blueWin{
+  box-shadow:inset 0 0 300px rgba(77,166,255,0.6);
+}
+.victoryOverlay.redWin{
+  box-shadow:inset 0 0 300px rgba(255,77,77,0.6);
+}
+.victoryBox{
+  background:#111;
+  padding:60px 100px;
+  border-radius:25px;
+  text-align:center;
+}
+.victoryBox.blueWin{
+  border:3px solid #4da6ff;
+  box-shadow:0 0 40px rgba(77,166,255,0.6);
+}
+.victoryBox.redWin{
+  border:3px solid #ff4d4d;
+  box-shadow:0 0 40px rgba(255,77,77,0.6);
+}
+.victoryBox h1{
+  font-size:42px;
+  margin-bottom:35px;
+  white-space:pre-line;
+}
+.victoryBox button{
+  padding:10px 30px;
+  font-size:16px;
+  border:none;
+  border-radius:8px;
+  cursor:pointer;
+  background:#222;
+  color:white;
+}
+</style>
+</head>
+
+<body class="banPhase">
+
+<div class="seriesBar">
+  <div class="scoreWrapper">
+    <div class="teamScore blueSide">
+      <span class="teamName">BLUE</span>
+      <span id="blueScore">0</span>
+    </div>
+
+    <div class="centerScore">
+      <div id="setLabel">SET 1</div>
+      <div class="boInfo">
+        <button id="bo3Btn" class="boBtn active" onclick="setBO(3)">BO3</button>
+        <button id="bo5Btn" class="boBtn" onclick="setBO(5)">BO5</button>
+        <button id="ban3Btn" class="boBtn active" onclick="setBanCount(3)">3 BAN</button>
+        <button id="ban4Btn" class="boBtn" onclick="setBanCount(4)">4 BAN</button>
+        <button id="ban5Btn" class="boBtn" onclick="setBanCount(5)">5 BAN</button>
+      </div>
+    </div>
+
+    <div class="teamScore redSide">
+      <span id="redScore">0</span>
+      <span class="teamName">RED</span>
+    </div>
+  </div>
+</div>
+
+<div class="controlBar">
+  <button class="winBtn blueWinBtn" onclick="winSet('Blue')">🔵 블루 세트 승리</button>
+  <button class="winBtn redWinBtn" onclick="winSet('Red')">🔴 레드 세트 승리</button>
+  <button class="resetBtn" onclick="fullReset()">🔄 전체 리셋</button>
+</div>
+
+<div class="banTopWrapper">
+  <div>
+    <h3 style="color:#4da6ff;">BLUE BANS</h3>
+    <div id="blueBans" class="banTop"></div>
+  </div>
+  <div>
+    <h3 style="color:#ff4d4d;">RED BANS</h3>
+    <div id="redBans" class="banTop"></div>
+  </div>
+</div>
+
+<div class="container">
+  <div class="team blueTeam">
+    <h3>BLUE PICKS</h3>
+    <div id="bluePicks" class="pickSlots"></div>
+  </div>
+
+  <div class="center">
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <div class="team redTeam">
+    <h3>RED PICKS</h3>
+    <div id="redPicks" class="pickSlots"></div>
+  </div>
+</div>
+
+<div id="victoryOverlay" class="victoryOverlay">
+  <div class="victoryBox">
+    <h1 id="victoryText"></h1>
+    <button onclick="closeVictory()">확인</button>
+  </div>
+</div>
+
+<script>
+
+/* ===== 사운드 ===== */
+const clickSound = new Audio("button-click.mp3");
+
+/* ===== 드래프트 ===== */
+
+const characters = Array.from({length:84},(_,i)=>({id:i,state:"none"}));
+
+let bluePicks=[], redPicks=[], blueBans=[], redBans=[];
+let usedChampions=new Set();
+let previewId=null;
+let blueScore=0, redScore=0;
+let currentSet=1;
+let maxSet=3;
+let banCount=3;
+
+function setBO(n){
+  maxSet=n;
+  document.getElementById("bo3Btn").classList.toggle("active", n===3);
+  document.getElementById("bo5Btn").classList.toggle("active", n===5);
+}
+
+function setBanCount(n){
+  banCount=n;
+  document.getElementById("ban3Btn").classList.toggle("active", n===3);
+  document.getElementById("ban4Btn").classList.toggle("active", n===4);
+  document.getElementById("ban5Btn").classList.toggle("active", n===5);
+}
+
+function createTurnOrder(){
+  let order=[];
+  if(banCount===4){
+    order.push({team:"Blue",type:"BAN"});
+    order.push({team:"Red",type:"BAN"});
+    order.push({team:"Blue",type:"BAN"});
+    order.push({team:"Blue",type:"BAN"});
+    order.push({team:"Red",type:"BAN"});
+    order.push({team:"Red",type:"BAN"});
+    order.push({team:"Blue",type:"BAN"});
+    order.push({team:"Red",type:"BAN"});
+  }else{
+    for(let i=0;i<banCount;i++){
+      order.push({team:"Blue",type:"BAN"});
+      order.push({team:"Red",type:"BAN"});
+    }
+  }
+  order.push({team:"Blue",type:"PICK"});
+  order.push({team:"Red",type:"PICK"});
+  order.push({team:"Red",type:"PICK"});
+  order.push({team:"Blue",type:"PICK"});
+  order.push({team:"Blue",type:"PICK"});
+  order.push({team:"Red",type:"PICK"});
+  order.push({team:"Red",type:"PICK"});
+  order.push({team:"Blue",type:"PICK"});
+  order.push({team:"Blue",type:"PICK"});
+  order.push({team:"Red",type:"PICK"});
+  return order;
+}
+
+function getCurrentTurn(){
+  const order=createTurnOrder();
+  const count=bluePicks.length+redPicks.length+blueBans.length+redBans.length;
+  return order[count]||null;
+}
+
+function handleClick(id){
+  if(usedChampions.has(id)) return;
+  const turn=getCurrentTurn();
+  if(!turn) return;
+
+  const char=characters[id];
+  if(char.state==="locked") return;
+
+  if(previewId===id){
+    char.state="locked";
+
+    if(turn.team==="Blue" && turn.type==="PICK") bluePicks.push(id);
+    if(turn.team==="Red" && turn.type==="PICK") redPicks.push(id);
+    if(turn.team==="Blue" && turn.type==="BAN") blueBans.push(id);
+    if(turn.team==="Red" && turn.type==="BAN") redBans.push(id);
+
+    clickSound.currentTime = 0;
+    clickSound.play();
+
+    previewId=null;
+  }else{
+    if(previewId!==null) characters[previewId].state="none";
+    char.state="preview";
+    previewId=id;
+  }
+
+  renderAll();
+}
+
+function renderAll(){
+  document.getElementById("setLabel").innerText="SET "+currentSet;
+  document.getElementById("blueScore").innerText=blueScore;
+  document.getElementById("redScore").innerText=redScore;
+  renderGrid();
+  renderSlots();
+}
+
+function renderGrid(){
+  const grid=document.getElementById("grid");
+  grid.innerHTML="";
+  characters.forEach(char=>{
+    const div=document.createElement("div");
+    div.className="card";
+    if(char.state==="preview") div.classList.add("preview");
+    if(char.state==="locked") div.classList.add("locked");
+    if(usedChampions.has(char.id)) div.classList.add("permaLocked");
+
+    const img=document.createElement("img");
+    img.src="img/"+(char.id+1)+".png";
+    div.onclick=()=>handleClick(char.id);
+    div.appendChild(img);
+    grid.appendChild(div);
+  });
+}
+
+function renderSlots(){
+  renderRow("blueBans",blueBans);
+  renderRow("redBans",redBans);
+  renderColumn("bluePicks",bluePicks);
+  renderColumn("redPicks",redPicks);
+}
+
+function renderRow(id,arr){
+  const container=document.getElementById(id);
+  container.innerHTML="";
+  arr.forEach(i=>{
+    const div=document.createElement("div");
+    div.className="banSlot";
+    const img=document.createElement("img");
+    img.src="img/"+(i+1)+".png";
+    div.appendChild(img);
+    container.appendChild(div);
+  });
+}
+
+function renderColumn(id,arr){
+  const container=document.getElementById(id);
+  container.innerHTML="";
+  arr.forEach(i=>{
+    const div=document.createElement("div");
+    div.className="pickSlot";
+    const img=document.createElement("img");
+    img.src="img/"+(i+1)+".png";
+    div.appendChild(img);
+    container.appendChild(div);
+  });
+}
+
+function winSet(team){
+  bluePicks.forEach(id=>usedChampions.add(id));
+  redPicks.forEach(id=>usedChampions.add(id));
+  if(team==="Blue") blueScore++;
+  else redScore++;
+  const winNeed=Math.ceil(maxSet/2);
+
+  if(blueScore>=winNeed || redScore>=winNeed){
+    const winner = blueScore>redScore ? "BLUE TEAM" : "RED TEAM";
+    showVictory(winner);
+    return;
+  }
+
+  nextSet();
+  renderAll();
+}
+
+function nextSet(){
+  currentSet++;
+  bluePicks=[]; redPicks=[]; blueBans=[]; redBans=[];
+  characters.forEach(c=>c.state="none");
+  previewId=null;
+}
+
+function fullReset(){
+  blueScore=0;
+  redScore=0;
+  currentSet=1;
+  usedChampions.clear();
+  bluePicks=[]; redPicks=[]; blueBans=[]; redBans=[];
+  characters.forEach(c=>c.state="none");
+  previewId=null;
+  renderAll();
+}
+
+function showVictory(team){
+  const overlay=document.getElementById("victoryOverlay");
+  const box=document.querySelector(".victoryBox");
+  const text=document.getElementById("victoryText");
+
+  overlay.classList.remove("blueWin","redWin");
+  box.classList.remove("blueWin","redWin");
+
+  if(team==="BLUE TEAM"){
+    overlay.classList.add("blueWin");
+    box.classList.add("blueWin");
+  }else{
+    overlay.classList.add("redWin");
+    box.classList.add("redWin");
+  }
+
+  text.innerText=team+" SERIES WIN!\n\n축하드립니다 🎉";
+  overlay.style.display="flex";
+}
+
+function closeVictory(){
+  document.getElementById("victoryOverlay").style.display="none";
+  fullReset();
+}
+
+renderAll();
+
+</script>
+</body>
+</html>
